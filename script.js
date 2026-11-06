@@ -1,3 +1,5 @@
+const photoSwipePromise = import("./js/photoswipe.esm.min.js");
+
 const boardImages = [
   {
     src: "exports/board-front.png",
@@ -120,9 +122,23 @@ const assetImages = [
 
 const allImages = [...boardImages, ...cardImages, ...assetImages];
 
+const items = allImages.map((img) => ({
+  src: img.src,
+  msrc: img.msrc,
+  width: img.w,
+  height: img.h,
+  alt: img.title,
+}));
+
 function initGallery(images, containerId, extraClass = "") {
   const container = document.getElementById(containerId);
   images.forEach((img) => {
+    const index = allImages.indexOf(img);
+    const link = document.createElement("a");
+    link.href = img.src;
+    link.setAttribute("data-pswp-width", String(img.w));
+    link.setAttribute("data-pswp-height", String(img.h));
+
     const imgElement = document.createElement("img");
     imgElement.src = img.msrc;
     imgElement.alt = img.title;
@@ -137,42 +153,22 @@ function initGallery(images, containerId, extraClass = "") {
     imgElement.decoding = "async";
     if (extraClass) imgElement.classList.add(extraClass);
 
-    imgElement.onclick = () => openPhotoSwipe(img);
-    container.appendChild(imgElement);
+    link.appendChild(imgElement);
+    container.appendChild(link);
+    items[index].element = link;
+
+    link.addEventListener("click", async (event) => {
+      event.preventDefault();
+      const { default: PhotoSwipe } = await photoSwipePromise;
+      const pswp = new PhotoSwipe({
+        dataSource: items,
+        index,
+        bgOpacity: 0.9,
+        showHideAnimationType: "zoom",
+      });
+      pswp.init();
+    });
   });
-}
-
-function openPhotoSwipe(clickedImage) {
-  const pswpElement = document.querySelectorAll(".pswp")[0];
-
-  const items = allImages.map((img) => ({
-    src: img.src,
-    msrc: img.msrc,
-    w: img.w,
-    h: img.h,
-    title: img.title,
-  }));
-
-  const options = {
-    index: allImages.indexOf(clickedImage),
-    bgOpacity: 0.9,
-    showHideOpacity: true,
-    getThumbBoundsFn: (index) => {
-      const thumbnail = document.querySelectorAll(".gallery img")[index];
-      const pageYScroll =
-        window.pageYOffset || document.documentElement.scrollTop;
-      const rect = thumbnail.getBoundingClientRect();
-      return { x: rect.left, y: rect.top + pageYScroll, w: rect.width };
-    },
-  };
-
-  const gallery = new PhotoSwipe(
-    pswpElement,
-    PhotoSwipeUI_Default,
-    items,
-    options,
-  );
-  gallery.init();
 }
 
 function initAllGalleries() {
